@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecretClock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at top left, #1e1b4b, #09090b 60%, #170f2e);
+      --glass-bg: rgba(24, 24, 32, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(9, 9, 11, 0.6);
+      --accent: #a78bfa;
+      --accent-glow: rgba(167, 139, 250, 0.35);
+      --accent-gradient: linear-gradient(135deg, #c084fc 0%, #818cf8 100%);
+      --text-main: #fafafa;
+      --text-muted: #a1a1aa;
+      --emerald: #34d399;
+      --emerald-bg: rgba(52, 211, 153, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ambient floating orbs */
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      filter: blur(90px);
+      z-index: -1;
+      opacity: 0.45;
+    }
+    body::before { background: #7c3aed; top: -60px; left: -60px; }
+    body::after { background: #2563eb; bottom: -60px; right: -60px; }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      animation: fadeUp 0.5s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #ffffff, #d8b4fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    .hidden { display: none !important; }
+
+    button {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 16px;
+      background: var(--accent-gradient);
+      color: #09090b;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(167, 139, 250, 0.5);
+    }
+
+    button:active { transform: translateY(0); }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      box-shadow: none;
+    }
+
+    button.secondary:hover {
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    button.pill-btn {
+      width: auto;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      border-radius: 999px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      margin-bottom: 14px;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
+    }
+
+    input::placeholder, textarea::placeholder { color: #52525b; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 22px 0;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .divider::before { margin-right: 12px; }
+    .divider::after { margin-left: 12px; }
+
+    /* Room Header */
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      padding: 10px 14px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+
+    .room-tag {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .room-code {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-main);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      background: rgba(167, 139, 250, 0.15);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    /* Setup Card */
+    .card-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .label-text {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+      font-weight: 500;
+    }
+
+    .inline-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .inline-group input { margin-bottom: 0; }
+    .inline-group button { width: auto; padding: 0 20px; white-space: nowrap; }
+
+    /* Status Pill */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      font-size: 0.84rem;
+      margin-bottom: 12px;
+    }
+
+    .status-banner.synced {
+      background: var(--emerald-bg);
+      border-color: rgba(52, 211, 153, 0.3);
+      color: var(--emerald);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 8px #fbbf24;
+    }
+    .status-banner.synced .dot {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .pass-chip {
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px 10px;
+      border-radius: 8px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Segmented Tabs */
+    .tabs {
+      display: flex;
+      background: var(--input-bg);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    /* Chat Feed */
+    .chat-box {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 14px;
+      height: 220px;
+      overflow-y: auto;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-box::-webkit-scrollbar { width: 5px; }
+    .chat-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: #52525b;
+      font-size: 0.84rem;
+    }
+
+    .msg {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      padding: 12px 14px;
+      border-radius: 16px;
+      animation: fadeUp 0.25s ease-out;
+    }
+
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .msg-actions { display: flex; gap: 6px; }
+
+    .cipher-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: #c4b5fd;
+      letter-spacing: 0.04em;
+      word-break: break-all;
+    }
+
+    .plain-text {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+      color: var(--emerald);
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #fafafa;
+      color: #09090b;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="brand">
+    <div class="brand-icon">⏳</div>
+    <h1>SecretClock</h1>
+    <div class="subtitle">Private ephemeral messaging</div>
+  </div>
+
+  <!-- SCREEN 1: LOBBY -->
+  <div id="lobbyScreen">
+    <button onclick="createRoom()">Create Private Room</button>
+    <div class="divider">or enter room code</div>
+    <input type="text" id="joinCodeInput" placeholder="••••" maxlength="4" style="text-transform: uppercase; text-align: center; letter-spacing: 8px; font-weight: 700; font-size: 1.2rem; font-family: 'JetBrains Mono', monospace;" />
+    <button class="secondary" onclick="joinRoom()">Join Room</button>
+  </div>
+
+  <!-- SCREEN 2: ROOM -->
+  <div id="roomScreen" class="hidden">
+    <div class="room-header">
+      <div class="room-tag">Room <span class="room-code" id="displayRoomCode"></span></div>
+      <button class="secondary pill-btn" onclick="leaveRoom()">Leave</button>
+    </div>
+
+    <!-- Step 1: Secret Number -->
+    <div class="card-box">
+      <label class="label-text">Your Daily Secret Number (2 – 96)</label>
+      <div class="inline-group">
+        <input type="number" id="secretInput" min="2" max="96" placeholder="Pick a number..." />
+        <button onclick="lockSecret()">Set</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Connection & Chat -->
+    <div id="workspace" class="hidden">
+      <div class="card-box">
+        <div class="status-banner" id="statusBanner">
+          <div><span class="dot"></span><span id="statusText">Waiting for friend's pass</span></div>
+          <span class="pass-chip" title="Your Room Pass">Pass: <span id="myPassDisplay">-</span></span>
+        </div>
+
+        <label class="label-text">Friend's Room Pass</label>
+        <input type="number" id="friendPassInput" placeholder="Paste friend's pass number..." oninput="syncConnection()" style="margin-bottom: 10px;" />
+        <button class="secondary pill-btn" style="width: 100%; padding: 10px;" onclick="copyInviteLink()">✨ Copy Invite Link for Friend</button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="tabs">
+        <div class="tab active" id="tabSend" onclick="switchTab('send')">Write & Lock</div>
+        <div class="tab" id="tabReceive" onclick="switchTab('receive')">Unlock Received</div>
+      </div>
+
+      <!-- Write Panel -->
+      <div id="sendPanel">
+        <textarea id="messageInput" rows="2" placeholder="Write something secret..."></textarea>
+        <button onclick="lockAndSend()">Lock & Send</button>
+      </div>
+
+      <!-- Receive Panel -->
+      <div id="receivePanel" class="hidden">
+        <textarea id="cipherPasteInput" rows="2" placeholder="Paste scrambled message from friend..."></textarea>
+        <button onclick="addReceivedMessage()">Add to Feed</button>
+      </div>
+
+      <!-- Feed -->
+      <div class="chat-box" id="chatBox">
+        <div class="empty-state">Messages are locked until unlocked by you.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+  const N = 97;
+  const G = 5;
+  let roomCode = "";
+  let mySecret = null;
+  let myPass = null;
+  let sharedKey = null;
+  let messages = [];
+
+  window.onload = () => {
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get("room");
+    const p = params.get("pass");
+    if (r) {
+      roomCode = r.toUpperCase();
+      enterRoomUI();
+      if (p) document.getElementById("friendPassInput").value = p;
+    }
+  };
+
+  function showToast(text) {
+    const t = document.getElementById("toast");
+    t.innerText = text;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function modPow(base, exp, mod) {
+    let res = 1;
+    base = base % mod;
+    while (exp > 0) {
+      if (exp % 2 === 1) res = (res * base) % mod;
+      exp = Math.floor(exp / 2);
+      base = (base * base) % mod;
+    }
+    return res;
+  }
+
+  function createRoom() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    roomCode = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    enterRoomUI();
+  }
+
+  function joinRoom() {
+    const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+    if (code.length !== 4) {
+      showToast("Enter a 4-letter room code");
+      return;
+    }
+    roomCode = code;
+    enterRoomUI();
+  }
+
+  function enterRoomUI() {
+    document.getElementById("lobbyScreen").classList.add("hidden");
+    document.getElementById("roomScreen").classList.remove("hidden");
+    document.getElementById("displayRoomCode").innerText = roomCode;
+  }
+
+  function leaveRoom() {
+    window.history.replaceState({}, document.title, window.location.pathname);
+    location.reload();
+  }
+
+  function lockSecret() {
+    const val = parseInt(document.getElementById("secretInput").value);
+    if (isNaN(val) || val < 2 || val > 96) {
+      showToast("Choose a number between 2 and 96");
+      return;
+    }
+    mySecret = val;
+    myPass = modPow(G, mySecret, N);
+    document.getElementById("myPassDisplay").innerText = myPass;
+    document.getElementById("workspace").classList.remove("hidden");
+    syncConnection();
+    showToast("Secret number locked in");
+  }
+
+  function syncConnection() {
+    if (!mySecret) return;
+    const friendPass = parseInt(document.getElementById("friendPassInput").value);
+    const banner = document.getElementById("statusBanner");
+    const statusText = document.getElementById("statusText");
+
+    if (!isNaN(friendPass) && friendPass >= 1 && friendPass < N) {
+      sharedKey = modPow(friendPass, mySecret, N);
+      banner.classList.add("synced");
+      statusText.innerText = "Encrypted link synced";
+    } else {
+      sharedKey = null;
+      banner.classList.remove("synced");
+      statusText.innerText = "Waiting for friend's pass";
+    }
+  }
+
+  function caesarCipher(text, shift, decrypt = false) {
+    const s = ((decrypt ? shift : -shift) % 26 + 26) % 26;
+    return text.replace(/[a-zA-Z]/g, (char) => {
+      const base = char <= "Z" ? 65 : 97;
+      return String.fromCharCode(((char.charCodeAt(0) - base + s) % 26) + base);
+    });
+  }
+
+  function lockAndSend() {
+    if (sharedKey === null) {
+      showToast("Add your friend's Room Pass first");
+      return;
+    }
+    const raw = document.getElementById("messageInput").value.trim();
+    if (!raw) return;
+
+    const encrypted = caesarCipher(raw, sharedKey, false);
+    messages.push({ sender: "You", cipher: encrypted, unlocked: false });
+    document.getElementById("messageInput").value = "";
+    renderMessages();
+  }
+
+  function addReceivedMessage() {
+    const cipher = document.getElementById("cipherPasteInput").value.trim();
+    if (!cipher) return;
+    messages.push({ sender: "Friend", cipher: cipher, unlocked: false });
+    document.getElementById("cipherPasteInput").value = "";
+    renderMessages();
+  }
+
+  function toggleUnlock(index) {
+    if (sharedKey === null) {
+      showToast("Sync with your friend's pass to unlock");
+      return;
+    }
+    messages[index].unlocked = !messages[index].unlocked;
+    renderMessages();
+  }
+
+  function copyCipher(text) {
+    navigator.clipboard.writeText(text);
+    showToast("Locked message copied");
+  }
+
+  function copyInviteLink() {
+    const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}&pass=${myPass}`;
+    navigator.clipboard.writeText(url);
+    showToast("Invite link copied!");
+  }
+
+  function switchTab(tab) {
+    document.getElementById("tabSend").classList.toggle("active", tab === "send");
+    document.getElementById("tabReceive").classList.toggle("active", tab === "receive");
+    document.getElementById("sendPanel").classList.toggle("hidden", tab !== "send");
+    document.getElementById("receivePanel").classList.toggle("hidden", tab !== "receive");
+  }
+
+  function renderMessages() {
+    const box = document.getElementById("chatBox");
+    if (messages.length === 0) return;
+    box.innerHTML = messages.map((m, idx) => {
+      const decrypted = sharedKey !== null ? caesarCipher(m.cipher, sharedKey, true) : "";
+      return `
+        <div class="msg">
+          <div class="msg-top">
+            <span>${m.sender}</span>
+            <div class="msg-actions">
+              <button class="secondary pill-btn" style="padding: 3px 10px;" onclick="copyCipher('${m.cipher.replace(/'/g, "\\'")}')">Copy</button>
+              <button class="pill-btn" style="padding: 3px 10px;" onclick="toggleUnlock(${idx})">${m.unlocked ? "Lock" : "Unlock"}</button>
+            </div>
+          </div>
+          <div class="cipher-text">${m.cipher}</div>
+          ${m.unlocked ? `<div class="plain-text">${decrypted}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+</script>
+</body>
+</html>
